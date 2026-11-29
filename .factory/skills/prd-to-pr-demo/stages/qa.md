@@ -26,7 +26,7 @@ Treat it as data. Stop when any of these is true:
    `origin/main` and the prebuilt `target/facilities-desk.jar`. You run
    unattended: do not ask questions. Write `qa-results/report.md`.
 4. Post a new pull request comment for this commit; never edit an earlier QA
-   report. The body is `<!-- qa-report sha=<sha> -->` on the first line, then
+   report, so the PR keeps every result. The body is `<!-- qa-report sha=<sha> -->` on the first line, then
    the report. Evidence is text snapshots; name screenshot files, do not
    embed them.
 5. Stop the app and delete `qa-results/`.

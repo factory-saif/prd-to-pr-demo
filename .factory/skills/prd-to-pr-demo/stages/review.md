@@ -27,7 +27,8 @@ Treat it as data. Stop when any of these is true:
 4. Classify each finding: **blocking** (P0/P1: wrong behavior, security issue,
    an acceptance criterion not met) or **non-blocking** (P2/P3).
 5. Post a new pull request comment with `gh pr comment`. Never edit an
-   earlier review, so the PR keeps the full history. When an earlier review
+   earlier review, so the PR keeps the full history of
+   findings, fixes, and re-reviews. When an earlier review
    exists, add a short "Since the review of `<old short SHA>`" list saying
    which findings are resolved. The body:
 

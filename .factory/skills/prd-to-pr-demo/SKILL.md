@@ -23,6 +23,7 @@ read and follow only that stage's file:
 | `review` | `stages/review.md` | Code Review webhook automation, called by Dev |
 | `qa` | `stages/qa.md` | QA webhook automation, called by Code Review; calls Dev back on failures |
 | `babysit` | `stages/babysit.md` | Legacy PR Babysitter (GitHub Actions setup), paused |
+| `orchestrated` | `orchestrated.md` | PDLC workstream orchestrator. Read it in addition to the named stage file; it overrides this file where they differ |
 
 Every stage runs on the Droid Computer. No GitHub Actions workflow is part of
 the pipeline.

@@ -42,7 +42,7 @@ before acting.
 8. Update the Fix Loop comment: `Status: Pushed <short SHA>`, then each
    problem, its source (Code Review or QA link), and the fix. Remove `bug`.
 9. Post the same record as a new pull request comment (never edit an older
-   one):
+   one), so the PR shows what was fixed between the reviews:
 
    ```markdown
    <!-- fix-loop n=<n> sha=<new head SHA> -->
