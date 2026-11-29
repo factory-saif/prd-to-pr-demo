@@ -12,7 +12,7 @@ reports back to it. Agents never hand work to each other.
 | Item | Value |
 | --- | --- |
 | Linear team key | `SED` |
-| Linear project name | `CBRE Demo` |
+| Linear project name | `PRD to PR Demo` |
 | Linear project ID | `275f8294-af82-438e-91f3-787caa3efd90` |
 | Repository | `factory-saif/prd-to-pr-demo` |
 | Base branch | `main` |
