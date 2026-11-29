@@ -7,13 +7,22 @@ named here applies unchanged, including every idempotency and trust check.
 In this mode a workstream orchestrator starts every agent, and every agent
 reports back to it. Agents never hand work to each other.
 
-## Fixed context overrides
+## Configuration
 
 | Item | Value |
 | --- | --- |
-| Linear project | `CBRE Demo`, ID `275f8294-af82-438e-91f3-787caa3efd90`, team `SED`. Use this ID in every project filter and every project check, wherever a stage file says `Demo` |
-| Caller | The PDLC orchestrator session |
-| Target | One stage and one exact target, named by the caller |
+| Linear team key | `SED` |
+| Linear project name | `CBRE Demo` |
+| Linear project ID | `275f8294-af82-438e-91f3-787caa3efd90` |
+| Repository | `factory-saif/prd-to-pr-demo` |
+| Base branch | `main` |
+
+The orchestrator may pass any of these in its opening message. Those values
+override this table for the run, so the same skill works for any project.
+
+"The configured project" below means the project in this table, or the one
+the orchestrator passed. Use its ID in every project filter and every project
+check, wherever a stage file says `Demo`. Match by ID, never by name.
 
 ## Target, not selection
 
@@ -36,7 +45,7 @@ named, stop and report it.
 
 | Agent | What it does |
 | --- | --- |
-| Planner | Runs `stages/prd.md` then `stages/plan.md` back to back on the named issue, in one session. No Linear delegation is needed. PRD intake is a top-level `CBRE Demo` issue in `Todo`. In `plan`, run only part A for that issue; skip part B (the orchestrator decides releases) |
+| Planner | Runs `stages/prd.md` then `stages/plan.md` back to back on the named issue, in one session. No Linear delegation is needed. PRD intake is a top-level issue in the configured project in `Todo`. In `plan`, run only part A for that issue; skip part B (the orchestrator decides releases) |
 | Coder | Runs `stages/dev.md` "Build one story" for the named story and stays alive for the story's life. Takes no other story |
 | Reviewer | Runs `stages/review.md` "Review one pull request" on the named PR and SHA. Sets `bug` and removes `Release` as today |
 | QA | Runs `stages/qa.md` "Test one pull request" and "Decide the story's next step" on the named PR and SHA. Sets `bug`, `Release`, or `route:human` as today |

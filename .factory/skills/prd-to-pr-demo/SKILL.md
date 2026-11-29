@@ -44,7 +44,7 @@ one stage in a session.
 | Story branch | `story/<KEY>`, for example `story/SED-142` |
 | PR title | `[<KEY>] <story title>` |
 
-In orchestrated mode, `orchestrated.md` overrides the Linear project with `CBRE Demo`.
+In orchestrated mode, `orchestrated.md` overrides the Linear project with the configured project from its Configuration table.
 
 Use the Linear connector tools for Linear and the `gh` CLI for GitHub. Never
 mention `@droid` in a GitHub comment or reply: that starts the Droid Tag

@@ -8,11 +8,12 @@ per story. A human merges.
 
 The stage logic is unchanged. Agents load the `prd-to-pr-demo` skill and
 apply the overrides in `.factory/skills/prd-to-pr-demo/orchestrated.md`. The
-Linear project is `CBRE Demo`, not `Demo`.
+Linear project, team, and repository come from the Configuration table at
+the top of that file, or from the orchestrator's opening message.
 
 ```mermaid
 flowchart TD
-    H[Human creates top-level Todo issue<br/>in CBRE Demo] --> O
+    H[Human creates top-level Todo issue<br/>in the configured project] --> O
     O((Orchestrator))
     O -->|PRD key| P[Planner<br/>prd + plan]
     P -->|PDLC-REPORT| O
@@ -42,7 +43,7 @@ and GitHub before acting on it.
 ## Start the demo
 
 1. Keep the old `Demo · ...` automations paused.
-2. Create a top-level issue in the Linear project `CBRE Demo` (team `SED`),
+2. Create a top-level issue in the configured Linear project and team,
    state `Todo`. A plain-language request is enough. Add `Experiment` to see a
    fix loop.
 3. Unpause the orchestrator's wake-up automation. On its next run it picks up
