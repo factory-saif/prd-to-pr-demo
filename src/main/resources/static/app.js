@@ -1,3 +1,4 @@
+// Display order for the status filter and badges.
 const STATUSES = ['OPEN', 'ASSIGNED', 'IN_PROGRESS', 'ON_HOLD', 'COMPLETED', 'CANCELLED'];
 const PRIORITIES = ['URGENT', 'HIGH', 'MEDIUM', 'LOW'];
 const CATEGORIES = ['HVAC', 'ELECTRICAL', 'PLUMBING', 'CLEANING', 'SECURITY', 'GENERAL'];
