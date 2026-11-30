@@ -53,6 +53,25 @@ class WorkOrderServiceTest {
     }
 
     @Test
+    void reopenedOrderCanBeEditedAndBlankDescriptionClearsIt() {
+        WorkOrder order = service.create(new CreateWorkOrderRequest(
+                "Leaking pipe", "Under the sink", "Tower B", Category.PLUMBING, Priority.HIGH, "Riley Patel"));
+        service.assign(order.id(), "Priya Shah");
+        service.changeStatus(order.id(), Status.IN_PROGRESS, null);
+        service.changeStatus(order.id(), Status.COMPLETED, null);
+        service.reopen(order.id(), "Still leaking");
+        clock.advance(Duration.ofHours(1));
+
+        service.updateDetails(order.id(), null, null, "   ", null);
+
+        assertThat(order.description()).isNull();
+        assertThat(order.status()).isEqualTo(Status.IN_PROGRESS);
+        assertThat(order.updatedAt()).isEqualTo(START.plus(Duration.ofHours(1)));
+        assertThat(order.activity()).last().extracting(ActivityEntry::message)
+                .isEqualTo("Details updated: description");
+    }
+
+    @Test
     void assigningAnOpenWorkOrderMovesItToAssigned() {
         WorkOrder order = service.create(request("No hot water", Priority.HIGH, Category.PLUMBING));
 
