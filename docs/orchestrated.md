@@ -2,9 +2,10 @@
 
 A second way to run the same pipeline. A workstream orchestrator watches
 Linear and GitHub, starts one agent per step, and routes each result. Agents
-report only to the orchestrator; they never hand off to each other. Findings
-from Code Review and QA go back to the same Coder agent, at most 3 fix rounds
-per story. A human merges.
+report only to the orchestrator; they never hand off to each other. Code
+Review and QA are not agents here: they run as GitHub Actions on every push,
+and the orchestrator reads their results from the pull request. Findings go
+back to the same Coder agent, at most 3 fix rounds per story. A human merges.
 
 The stage logic is unchanged. Agents load the `prd-to-pr-demo` skill and
 apply the overrides in `.factory/skills/prd-to-pr-demo/orchestrated.md`. The
@@ -18,14 +19,15 @@ flowchart TD
     O -->|PRD key| P[Planner<br/>prd + plan]
     P -->|PDLC-REPORT| O
     O -->|story key| C[Coder<br/>one per story]
+    C -->|push| GH
     C -->|PDLC-REPORT: PR + SHA| O
-    O -->|PR + SHA| R[Code Review]
-    R -->|PDLC-REPORT| O
-    O -->|PR + SHA, review clean| Q[QA]
-    Q -->|PDLC-REPORT| O
+    subgraph GH [GitHub Actions: Droid Auto Review workflow]
+        R[droid-review job<br/>review threads] --> Q[Required functional QA job<br/>sticky qa-report comment]
+    end
+    GH -->|orchestrator reads checks,<br/>threads, QA report| O
     O -->|findings, round under 3| C
     O -->|3 rounds or env block| HU[route:human]
-    O -->|Release label| M[Human merges]
+    O -->|review clean + QA pass:<br/>Release label| M[Human merges]
 ```
 
 ## Agents
@@ -34,15 +36,19 @@ flowchart TD
 | --- | --- | --- | --- |
 | Planner | `prd`, then `plan` | PRD key | `## Structured PRD`, stories, `## Stories` |
 | Coder | `dev`, then fix rounds | Story key | Branch, PR, `## Pull Request`, `## Fix Loop #n` |
-| Code Review | `review` | PR number and head SHA | `<!-- code-review -->` comment, `bug` |
-| QA | `qa` | PR number and head SHA | `<!-- qa-report -->` comment, `bug`, `Release`, or `route:human` |
+| Code Review | GitHub Actions job `droid-review` | Each push | Review threads from `factory-droid[bot]` (`[P0]` to `[P3]`), summary comment |
+| QA | GitHub Actions job `Required functional QA`, after `droid-review` | Each push | Sticky `<!-- qa-report -->` comment, required check |
 
 Every agent ends with a `PDLC-REPORT` block. The orchestrator checks Linear
-and GitHub before acting on it.
+and GitHub before acting on it. It decides review and QA verdicts from the
+checks and threads on the head SHA, using the rules in the skill's
+`orchestrated.md` "Verdicts" section. The Coder replies to and resolves each
+review thread it fixes.
 
 ## Start the demo
 
-1. Keep the old `Demo · ...` automations paused.
+1. Keep the old `Demo · ...` automations paused. Keep the `Droid Auto Review`
+   workflow enabled and `Droid Tag` disabled.
 2. Create a top-level issue in the configured Linear project and team,
    state `Todo`. A plain-language request is enough. Add `Experiment` to see a
    fix loop.
