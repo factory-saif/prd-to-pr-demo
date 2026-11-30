@@ -26,7 +26,8 @@ read and follow only that stage's file:
 | `orchestrated` | `orchestrated.md` | PDLC workstream orchestrator. Read it in addition to the named stage file; it overrides this file where they differ |
 
 Every stage runs on the Droid Computer. No GitHub Actions workflow is part of
-the pipeline.
+the pipeline, except in orchestrated mode, where Code Review and QA run as
+the `Droid Auto Review` workflow (see `orchestrated.md`).
 
 If no stage is named, stop and say which stages exist. Never run more than
 one stage in a session.
