@@ -78,6 +78,7 @@ separately from other activity entries.
 | `POST` | `/api/work-orders/{id}/reopen` | Reopen a completed work order within 7 days (`reason`, 1–500 characters) |
 | `POST` | `/api/work-orders/{id}/priority` | Change an active work order's priority (`priority`, `reason`, 1–500 characters) |
 | `POST` | `/api/work-orders/{id}/notes` | Add a note to an active work order (`text`, 1–500 characters; `author`, 1–100 characters) |
+| `POST` | `/api/work-orders/{id}/details` | Edit an active work order's details (any of `title`, `location`, 1–120 characters; `description`, up to 2000; `category`) |
 | `GET` | `/api/work-orders/summary` | Active, overdue, at-risk, urgent, and per-status counts |
 | `GET` | `/actuator/health` | Health check |
 
@@ -85,12 +86,18 @@ Errors use RFC 9457 problem details: `400` for validation (with an `errors`
 map per field), `404` for an unknown ID, and `409` for a status change,
 reopen, priority change, or note the workflow does not allow.
 
+Editing details changes only the fields sent; values are trimmed and a blank
+`description` clears it. Status, priority, assignee, requester, and due time
+are untouched. The activity history gains one `Details updated: <fields>` entry
+naming the fields that changed. Editing a completed or cancelled order, or a
+body that changes nothing, returns `409`.
+
 ## Run locally
 
 Requirements: Java 21 and Maven 3.8+.
 
 ```bash
-mvn --batch-mode test          # 94 unit and API tests
+mvn --batch-mode test          # 102 unit and API tests
 mvn spring-boot:run            # http://localhost:8080
 ```
 

@@ -2,6 +2,7 @@ package com.example.facilities.workorder.api;
 
 import com.example.facilities.workorder.InvalidTransitionException;
 import com.example.facilities.workorder.WorkOrderNotFoundException;
+import com.fasterxml.jackson.databind.exc.InvalidFormatException;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import org.springframework.http.HttpStatus;
@@ -39,8 +40,15 @@ class ApiExceptionHandler {
 
     @ExceptionHandler(HttpMessageNotReadableException.class)
     ResponseEntity<ProblemDetail> unreadable(HttpMessageNotReadableException ex) {
-        return problem(HttpStatus.BAD_REQUEST, "Malformed request",
+        ResponseEntity<ProblemDetail> response = problem(HttpStatus.BAD_REQUEST, "Malformed request",
                 "The request body is missing or contains an unsupported value");
+        if (ex.getCause() instanceof InvalidFormatException format && !format.getPath().isEmpty()) {
+            String field = format.getPath().get(format.getPath().size() - 1).getFieldName();
+            if (field != null) {
+                response.getBody().setProperty("errors", Map.of(field, "unsupported value"));
+            }
+        }
+        return response;
     }
 
     @ExceptionHandler(MethodArgumentTypeMismatchException.class)

@@ -4,10 +4,12 @@ import com.example.facilities.workorder.api.CreateWorkOrderRequest;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import org.springframework.stereotype.Service;
 
 @Service
@@ -127,6 +129,37 @@ public class WorkOrderService {
         }
         Instant now = clock.instant();
         order.addNote(author.trim(), text.trim(), now);
+        return order;
+    }
+
+    public synchronized WorkOrder updateDetails(String id, String title, String location, String description,
+                                                Category category) {
+        WorkOrder order = get(id);
+        if (order.status().isClosed()) {
+            throw new InvalidTransitionException("Cannot edit " + id + ": it is "
+                    + order.status().displayName().toLowerCase());
+        }
+        String newTitle = title == null ? order.title() : title.trim();
+        String newLocation = location == null ? order.location() : location.trim();
+        String newDescription = description == null ? order.description() : trimToNull(description);
+        Category newCategory = category == null ? order.category() : category;
+        List<String> changed = new ArrayList<>();
+        if (!newTitle.equals(order.title())) {
+            changed.add("title");
+        }
+        if (!newLocation.equals(order.location())) {
+            changed.add("location");
+        }
+        if (!Objects.equals(newDescription, order.description())) {
+            changed.add("description");
+        }
+        if (newCategory != order.category()) {
+            changed.add("category");
+        }
+        if (changed.isEmpty()) {
+            throw new InvalidTransitionException("Cannot edit " + id + ": no details changed");
+        }
+        order.updateDetails(newTitle, newLocation, newDescription, newCategory, clock.instant(), changed);
         return order;
     }
 
