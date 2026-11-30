@@ -67,7 +67,7 @@ What each job writes:
 
 | Job | Check name | Writes |
 | --- | --- | --- |
-| `droid-review` | `droid-review` | Inline review threads from `factory-droid[bot]`, each starting with `[P0]` to `[P3]`, anchored to the commit it reviewed. One summary comment per run from `factory-droid[bot]` that ends with `<n> inline comments posted` |
+| `droid-review` | `droid-review` | Inline review threads from `factory-droid[bot]`, each starting with `[P0]` to `[P3]`. One sticky summary comment from `factory-droid[bot]` whose first line is `<!-- droid-review-summary:v1 -->`, edited on every run. When a run finishes it ends with `<!-- droid-review-completed:v1 head=<SHA> run=<run-id> attempt=<n> -->` and has a heading such as `Looks good to merge`. While a run is in progress it shows `Droid is reviewing` instead |
 | `Required functional QA` | `Required functional QA` | One sticky comment from `github-actions[bot]` whose first line is `<!-- qa-report -->` (no SHA in the marker), edited on every run. It ends with a link to the workflow run. The check fails on any `:x: FAIL` or `:no_entry: BLOCKED` row, a missing report, or a failed build |
 
 Tie results to the head SHA through the checks, not the comment text:
@@ -95,9 +95,9 @@ push, it waits.
 
 | Verdict | Rule |
 | --- | --- |
-| Review clean | `droid-review` check is `success`, a `factory-droid[bot]` summary comment links to that run (`/actions/runs/<run-id>`), and no counted review thread has a `[P0]` or `[P1]` first line |
+| Review clean | `droid-review` check is `success`, the `factory-droid[bot]` summary comment carries `<!-- droid-review-completed:v1 head=<head SHA>`, and no counted review thread has a `[P0]` or `[P1]` first line |
 | Review changes requested | `droid-review` check is `success` and at least one counted thread starts with `[P0]` or `[P1]`. `[P2]` and `[P3]` threads go to the Coder too, but do not block on their own |
-| Review blocked | `droid-review` check is `failure`, it never ran, or it passed without a summary comment for its run (the action skipped itself, see below). QA is then `skipped`. Infrastructure problem: `route:human`, do not send to the Coder |
+| Review blocked | `droid-review` check is `failure`, it never ran, or it passed but the summary comment has no `droid-review-completed:v1` marker for the head SHA (the action skipped itself, see below). QA is then `skipped`. Infrastructure problem: `route:human`, do not send to the Coder |
 | QA pass | `Required functional QA` check is `success`, and the `<!-- qa-report -->` comment comes from a run for this SHA and has no `:x: FAIL` or `:no_entry: BLOCKED` row |
 | QA fail | The report for this SHA has at least one `:x: FAIL` row |
 | QA blocked | The check failed with no FAIL row: a `:no_entry: BLOCKED` row, the text `QA did not produce a report`, or a build failure. Treat as environmental: `route:human`, do not send to the Coder, unless the log shows the branch itself does not build, which goes to the Coder as a fix |
