@@ -159,6 +159,41 @@ class WorkOrderDetailsApiTest {
         mvc.perform(edit("WO-9999", "{\"location\":\"Room 204\"}")).andExpect(status().isNotFound());
     }
 
+    @Test
+    void unicodeAndControlWhitespaceTitlesAndLocationsReturn400() throws Exception {
+        String id = create();
+        int before = activity(id).size();
+
+        for (String field : List.of("title", "location")) {
+            for (String value : List.of("\\u001f", "\\u2003", " \\u001f\\u2003 ")) {
+                mvc.perform(edit(id, "{\"" + field + "\":\"" + value + "\"}"))
+                        .andExpect(status().isBadRequest())
+                        .andExpect(jsonPath("$.errors." + field).exists());
+            }
+        }
+        mvc.perform(edit(id, "{\"title\":\" Fuite près des baies \"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.title").value("Fuite près des baies"));
+        assertThat(activity(id)).hasSize(before + 1);
+    }
+
+    @Test
+    void numericAndWrongTypeCategoriesReturn400WithFieldError() throws Exception {
+        String id = create();
+        int before = activity(id).size();
+
+        for (String category : List.of("0", "\"0\"", "3", "true", "{}", "[\"HVAC\"]")) {
+            mvc.perform(edit(id, "{\"category\":" + category + "}"))
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.errors.category").exists());
+        }
+        mvc.perform(get("/api/work-orders/{id}", id)).andExpect(jsonPath("$.category").value("PLUMBING"));
+        assertThat(activity(id)).hasSize(before);
+
+        mvc.perform(edit(id, "not json")).andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errors").doesNotExist());
+    }
+
     private String createAndStart() throws Exception {
         String id = create();
         mvc.perform(post("/api/work-orders/{id}/assign", id).contentType(MediaType.APPLICATION_JSON)
