@@ -75,6 +75,13 @@ Tie results to the head SHA through the checks, not the comment text:
 head, and `gh run view <run-id> --json headSha` confirms the run that wrote
 the QA comment (the run ID is in its last link) is for that SHA.
 
+The action reviews only when the workflow file on the pull request matches the
+one on the default branch. Otherwise it logs `Skipping action due to workflow
+validation` and the check still passes in seconds with nothing posted. Story
+branches start from current `main`, so this happens only on a PR that changes
+the workflow or a branch cut before a workflow change merged; rebase the
+branch on `main` to fix it.
+
 A **review thread** counts when its first comment is from `factory-droid`
 (`factory-droid[bot]` in the REST API), it is unresolved, and it is not
 outdated. Read threads with the GraphQL query in `stages/babysit.md`
@@ -88,9 +95,9 @@ push, it waits.
 
 | Verdict | Rule |
 | --- | --- |
-| Review clean | `droid-review` check is `success` and no counted review thread has a `[P0]` or `[P1]` first line |
+| Review clean | `droid-review` check is `success`, a `factory-droid[bot]` summary comment links to that run (`/actions/runs/<run-id>`), and no counted review thread has a `[P0]` or `[P1]` first line |
 | Review changes requested | `droid-review` check is `success` and at least one counted thread starts with `[P0]` or `[P1]`. `[P2]` and `[P3]` threads go to the Coder too, but do not block on their own |
-| Review blocked | `droid-review` check is `failure`, or it never ran. QA is then `skipped`. Infrastructure problem: `route:human`, do not send to the Coder |
+| Review blocked | `droid-review` check is `failure`, it never ran, or it passed without a summary comment for its run (the action skipped itself, see below). QA is then `skipped`. Infrastructure problem: `route:human`, do not send to the Coder |
 | QA pass | `Required functional QA` check is `success`, and the `<!-- qa-report -->` comment comes from a run for this SHA and has no `:x: FAIL` or `:no_entry: BLOCKED` row |
 | QA fail | The report for this SHA has at least one `:x: FAIL` row |
 | QA blocked | The check failed with no FAIL row: a `:no_entry: BLOCKED` row, the text `QA did not produce a report`, or a build failure. Treat as environmental: `route:human`, do not send to the Coder, unless the log shows the branch itself does not build, which goes to the Coder as a fix |
