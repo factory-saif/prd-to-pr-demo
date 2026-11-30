@@ -11,6 +11,7 @@ import java.util.Map;
 import org.springframework.stereotype.Service;
 
 @Service
+/** Applies work-order workflow rules on top of the in-memory store. */
 public class WorkOrderService {
 
     static final Duration REOPEN_WINDOW = Duration.ofDays(7);
