@@ -108,6 +108,21 @@ jobs:
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
           echo "$HOME/.factory/bin" >> "$GITHUB_PATH"
 
+      # The qa-web skill drives the browser through the droid-control plugin,
+      # which a fresh runner does not have, and droid-control needs agent-browser
+      # with a local Chrome.
+      - name: Install droid-control and agent-browser
+        shell: bash
+        run: |
+          if ! droid plugin marketplace list | grep -q '^ *factory-plugins '; then
+            droid plugin marketplace add https://github.com/Factory-AI/factory-plugins
+          fi
+          droid plugin install "$(awk '/^droid_control:/{found=1;next} found && /^  plugin:/{print $2;exit}' .factory/skills/qa/config.yaml)" --scope user
+          droid plugin list
+          npm install --global agent-browser
+          agent-browser install --with-deps
+          agent-browser --version
+
       - name: Run diff-targeted Factory QA
         id: functional-qa
         continue-on-error: true
