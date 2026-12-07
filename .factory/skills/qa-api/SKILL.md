@@ -35,6 +35,9 @@ need `Content-Type: application/json`.
 | GET | `/api/work-orders/{id}` | 404 problem detail when unknown |
 | POST | `/api/work-orders/{id}/assign` | `assignee`; OPEN becomes ASSIGNED |
 | POST | `/api/work-orders/{id}/status` | `status`, optional `note`; 409 when the workflow forbids it |
+| POST | `/api/work-orders/{id}/reopen` | Reopen a completed work order within 7 days (`reason`, 1–500 characters); 409 when the workflow forbids it |
+| POST | `/api/work-orders/{id}/priority` | Change an active work order's priority (`priority`, `reason`, 1–500 characters); 409 when the workflow forbids it |
+| POST | `/api/work-orders/{id}/notes` | Add a note to an active work order (`text`, 1–500 characters; `author`, 1–100 characters); 409 when the workflow forbids it |
 | GET | `/api/work-orders/summary` | `total`, `active`, `overdue`, `atRisk`, `urgentActive`, `byStatus` |
 
 Errors are RFC 9457 problem details with `title` and `detail`; validation
