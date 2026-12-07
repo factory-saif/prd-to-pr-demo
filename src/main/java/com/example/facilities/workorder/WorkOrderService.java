@@ -188,10 +188,17 @@ public class WorkOrderService {
         return new WorkOrderSummary(all.size(), active, overdue, atRisk, urgentActive, byStatus);
     }
 
+    // isBlank() alone misses values such as U+0000 that are not Java whitespace but that
+    // String.trim() removes, which would store an empty string instead of null.
     private static String trimToNull(String value) {
-        if (value == null || value.isBlank()) {
+        if (value == null) {
             return null;
         }
-        return value.trim();
+        String trimmed = value.trim();
+        return trimmed.codePoints().anyMatch(WorkOrderService::isVisibleText) ? trimmed : null;
+    }
+
+    private static boolean isVisibleText(int codePoint) {
+        return codePoint > ' ' && !Character.isWhitespace(codePoint);
     }
 }

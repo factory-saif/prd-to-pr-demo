@@ -145,6 +145,42 @@ class WorkOrderDetailsApiTest {
     }
 
     @Test
+    void descriptionsThatTrimToEmptyAreNoOpsWhenAlreadyCleared() throws Exception {
+        String id = create();
+        mvc.perform(edit(id, "{\"description\":\"\"}")).andExpect(status().isOk());
+        clock.advance(Duration.ofHours(1));
+        Map<String, Object> before = order(id);
+        assertThat(before.get("description")).isNull();
+
+        for (String value : List.of("\\u0000", " \\u0000 ", "\\u0000\\u2003\\u0000", "\\u2003", "   ")) {
+            mvc.perform(edit(id, "{\"description\":\"" + value + "\"}"))
+                    .andExpect(status().isConflict());
+        }
+
+        Map<String, Object> after = order(id);
+        assertThat(after.get("description")).isNull();
+        assertThat(after.get("updatedAt")).isEqualTo(before.get("updatedAt"));
+        assertThat(after.get("activity")).isEqualTo(before.get("activity"));
+    }
+
+    @Test
+    void descriptionsThatTrimToEmptyClearANonemptyDescriptionOnce() throws Exception {
+        for (String value : List.of("\\u0000", "\\u2003")) {
+            String id = create();
+            int before = activity(id).size();
+
+            mvc.perform(edit(id, "{\"description\":\"" + value + "\"}")).andExpect(status().isOk());
+
+            assertThat(order(id).get("description")).as(value).isNull();
+            List<Map<String, Object>> after = activity(id);
+            assertThat(after).as(value).hasSize(before + 1);
+            assertThat(after.get(after.size() - 1).get("message")).isEqualTo("Details updated: description");
+            mvc.perform(edit(id, "{\"description\":\"" + value + "\"}")).andExpect(status().isConflict());
+            assertThat(activity(id)).as(value).hasSize(before + 1);
+        }
+    }
+
+    @Test
     void closedOrdersReturn409AndUnknownIdReturns404() throws Exception {
         String completed = createAndStart();
         mvc.perform(statusChange(completed, "COMPLETED")).andExpect(status().isOk());
