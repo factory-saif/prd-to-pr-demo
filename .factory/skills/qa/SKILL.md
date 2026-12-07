@@ -144,6 +144,8 @@ Video evidence (only when `video_evidence` is true):
      scope (`QA_EVIDENCE_TOKEN`). A 404 means an installation token was used; a
      403 "Resource not accessible by personal access token" means a
      fine-grained PAT; a 403 about SAML means the PAT needs SSO authorization.
+     A 401 means `QA_EVIDENCE_TOKEN` is set but invalid, expired, or revoked;
+     regenerate the classic PAT with `repo` scope and update the secret.
    - If `QA_EVIDENCE_TOKEN` is empty or the upload fails, fall back to text
      evidence and name the file as a downloadable artifact.
 6. Embed rules: put each returned video `url` alone on its own line under the
