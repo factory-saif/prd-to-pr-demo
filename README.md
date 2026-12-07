@@ -97,7 +97,7 @@ body that changes nothing, returns `409`.
 Requirements: Java 21 and Maven 3.8+.
 
 ```bash
-mvn --batch-mode test          # 106 unit and API tests
+mvn --batch-mode test          # 107 unit and API tests
 mvn spring-boot:run            # http://localhost:8080
 ```
 

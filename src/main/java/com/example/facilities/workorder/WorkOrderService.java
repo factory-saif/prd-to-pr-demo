@@ -10,12 +10,19 @@ import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.regex.Pattern;
 import org.springframework.stereotype.Service;
 
 @Service
 public class WorkOrderService {
 
     static final Duration REOPEN_WINDOW = Duration.ofDays(7);
+
+    // Needs a character that neither String.trim() (<= U+0020) nor Character.isWhitespace removes.
+    // Request validation uses it directly, so it must stay a compile-time constant.
+    public static final String VISIBLE_TEXT = "(?s).*[^\\p{javaWhitespace}\\x00-\\x20].*";
+
+    private static final Pattern VISIBLE_TEXT_PATTERN = Pattern.compile(VISIBLE_TEXT);
 
     private static final Comparator<WorkOrder> DISPLAY_ORDER = Comparator
             .comparing((WorkOrder order) -> order.status().isClosed())
@@ -195,10 +202,6 @@ public class WorkOrderService {
             return null;
         }
         String trimmed = value.trim();
-        return trimmed.codePoints().anyMatch(WorkOrderService::isVisibleText) ? trimmed : null;
-    }
-
-    private static boolean isVisibleText(int codePoint) {
-        return codePoint > ' ' && !Character.isWhitespace(codePoint);
+        return VISIBLE_TEXT_PATTERN.matcher(trimmed).matches() ? trimmed : null;
     }
 }

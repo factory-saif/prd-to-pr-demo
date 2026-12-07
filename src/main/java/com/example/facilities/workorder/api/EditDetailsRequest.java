@@ -1,6 +1,7 @@
 package com.example.facilities.workorder.api;
 
 import com.example.facilities.workorder.Category;
+import com.example.facilities.workorder.WorkOrderService;
 import com.fasterxml.jackson.core.JsonParser;
 import com.fasterxml.jackson.core.JsonToken;
 import com.fasterxml.jackson.databind.DeserializationContext;
@@ -11,14 +12,12 @@ import jakarta.validation.constraints.Size;
 import java.io.IOException;
 
 public record EditDetailsRequest(
-        @Size(min = 1, max = 120) @Pattern(regexp = NOT_BLANK, message = "must not be blank") String title,
-        @Size(min = 1, max = 120) @Pattern(regexp = NOT_BLANK, message = "must not be blank") String location,
+        @Size(min = 1, max = 120)
+        @Pattern(regexp = WorkOrderService.VISIBLE_TEXT, message = "must not be blank") String title,
+        @Size(min = 1, max = 120)
+        @Pattern(regexp = WorkOrderService.VISIBLE_TEXT, message = "must not be blank") String location,
         @Size(max = 2000) String description,
         @JsonDeserialize(using = EditDetailsRequest.NamedCategoryDeserializer.class) Category category) {
-
-    // Needs a character that neither String.trim() (<= U+0020) nor Character.isWhitespace removes,
-    // so the service never stores an empty or whitespace-only value.
-    static final String NOT_BLANK = "(?s).*[^\\p{javaWhitespace}\\x00-\\x20].*";
 
     // Jackson maps numeric enum ordinals by default (0 and "0" would mean HVAC).
     // Only the documented names are accepted; anything else becomes a 400.
