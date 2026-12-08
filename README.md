@@ -94,7 +94,8 @@ The work-order store lives in memory, so `POST /api/work-orders` is bounded:
   work orders (default `5000`, counting closed ones). A create above the cap
   is rejected with `507 Insufficient Storage` (title `Work order store full`),
   and `/actuator/health` reports `OUT_OF_SERVICE` with HTTP `503` while the
-  store is at or over its cap. Reads and updates keep working.
+  store is at or over its cap. Reads and updates keep working. If the cap is
+  too small for the sample data, startup skips the sample data with a warning.
 - **Per-client rate limit.** Each client may create
   `facilities.limits.creates-per-client` work orders (default `60`) per
   `facilities.limits.create-window` (default `1m`, a fixed window). More are
@@ -109,7 +110,7 @@ The work-order store lives in memory, so `POST /api/work-orders` is bounded:
 Requirements: Java 21 and Maven 3.8+.
 
 ```bash
-mvn --batch-mode test          # 99 unit and API tests
+mvn --batch-mode test          # 108 unit and API tests
 mvn spring-boot:run            # http://localhost:8080
 ```
 

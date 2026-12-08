@@ -4,6 +4,8 @@ import com.example.facilities.workorder.api.CreateWorkOrderRequest;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
@@ -12,6 +14,10 @@ import org.springframework.stereotype.Component;
 @Component
 @ConditionalOnProperty(name = "facilities.demo-data", havingValue = "true", matchIfMissing = true)
 class DemoDataLoader implements ApplicationRunner {
+
+    static final int SAMPLE_ORDERS = 8;
+
+    private static final Logger log = LoggerFactory.getLogger(DemoDataLoader.class);
 
     private final WorkOrderService service;
     private final Clock clock;
@@ -23,6 +29,12 @@ class DemoDataLoader implements ApplicationRunner {
 
     @Override
     public void run(ApplicationArguments args) {
+        int room = service.maxWorkOrders() - service.storeSize();
+        if (room < SAMPLE_ORDERS) {
+            log.warn("Skipping demo data: {} sample work orders do not fit under facilities.limits.max-work-orders={}",
+                    SAMPLE_ORDERS, service.maxWorkOrders());
+            return;
+        }
         Instant now = clock.instant();
 
         WorkOrder hvac = seed(now.minus(Duration.ofHours(6)), "HVAC not cooling in the east wing",

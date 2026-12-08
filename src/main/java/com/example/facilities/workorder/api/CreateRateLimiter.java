@@ -7,9 +7,10 @@ import java.net.UnknownHostException;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.HashMap;
 import java.util.HexFormat;
 import java.util.Map;
-import java.util.concurrent.ConcurrentHashMap;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
 /** Fixed-window limit on how many work orders one client may create. */
@@ -18,38 +19,65 @@ class CreateRateLimiter {
 
     // Bounds the limiter's own memory. Past this many clients in one window, unknown clients
     // are refused rather than tracked, so spraying source addresses cannot exhaust the heap.
-    static final int MAX_TRACKED_CLIENTS = 10_000;
+    static final int DEFAULT_MAX_TRACKED_CLIENTS = 10_000;
 
     private record Window(Instant start, int count) {
     }
 
-    private final Map<String, Window> windows = new ConcurrentHashMap<>();
+    // Guarded by this; creates are already serialized by WorkOrderService, so one lock costs nothing.
+    private final Map<String, Window> windows = new HashMap<>();
     private final Clock clock;
     private final int limit;
     private final Duration length;
+    private final int maxTrackedClients;
+    // No tracked window can expire before this, so a full table is not swept again until then.
+    private Instant nextSweepAt = Instant.MIN;
 
+    @Autowired
     CreateRateLimiter(Clock clock, WorkOrderLimits limits) {
+        this(clock, limits, DEFAULT_MAX_TRACKED_CLIENTS);
+    }
+
+    CreateRateLimiter(Clock clock, WorkOrderLimits limits, int maxTrackedClients) {
         this.clock = clock;
         this.limit = limits.createsPerClient();
         this.length = limits.createWindow();
+        this.maxTrackedClients = maxTrackedClients;
     }
 
     /** Counts one create for the client, or throws if it is over its limit for the current window. */
-    void acquire(String remoteAddress) {
+    synchronized void acquire(String remoteAddress) {
         Instant now = clock.instant();
         String client = clientKey(remoteAddress);
-        if (windows.size() >= MAX_TRACKED_CLIENTS && !windows.containsKey(client)) {
-            windows.values().removeIf(window -> isExpired(window, now));
-            if (windows.size() >= MAX_TRACKED_CLIENTS) {
-                throw new CreateRateLimitExceededException(length);
+        Window current = windows.get(client);
+        if (current == null && windows.size() >= maxTrackedClients) {
+            sweepExpired(now);
+            if (windows.size() >= maxTrackedClients) {
+                throw new CreateRateLimitExceededException(Duration.between(now, nextSweepAt));
             }
         }
-        Window window = windows.compute(client, (key, current) -> current == null || isExpired(current, now)
+        Window window = current == null || isExpired(current, now)
                 ? new Window(now, 1)
-                : new Window(current.start(), Math.min(current.count() + 1, limit + 1)));
+                : new Window(current.start(), Math.min(current.count() + 1, limit + 1));
+        windows.put(client, window);
         if (window.count() > limit) {
             throw new CreateRateLimitExceededException(Duration.between(now, window.start().plus(length)));
         }
+    }
+
+    synchronized int trackedClients() {
+        return windows.size();
+    }
+
+    private void sweepExpired(Instant now) {
+        if (now.isBefore(nextSweepAt)) {
+            return;
+        }
+        windows.values().removeIf(window -> isExpired(window, now));
+        nextSweepAt = windows.values().stream()
+                .map(window -> window.start().plus(length))
+                .min(Instant::compareTo)
+                .orElse(now);
     }
 
     private boolean isExpired(Window window, Instant now) {

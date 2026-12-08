@@ -32,10 +32,6 @@ public class WorkOrderService {
         this.maxWorkOrders = limits.maxWorkOrders();
     }
 
-    WorkOrderService(WorkOrderRepository repository, Clock clock) {
-        this(repository, clock, WorkOrderLimits.DEFAULTS);
-    }
-
     public WorkOrder create(CreateWorkOrderRequest request) {
         return createAt(request, clock.instant());
     }
