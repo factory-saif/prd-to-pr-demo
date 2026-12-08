@@ -29,4 +29,8 @@ public class WorkOrderRepository {
     List<WorkOrder> findAll() {
         return List.copyOf(orders.values());
     }
+
+    int count() {
+        return orders.size();
+    }
 }

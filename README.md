@@ -82,15 +82,34 @@ separately from other activity entries.
 | `GET` | `/actuator/health` | Health check |
 
 Errors use RFC 9457 problem details: `400` for validation (with an `errors`
-map per field), `404` for an unknown ID, and `409` for a status change,
-reopen, priority change, or note the workflow does not allow.
+map per field), `404` for an unknown ID, `409` for a status change,
+reopen, priority change, or note the workflow does not allow, and the two
+create limits below.
+
+### Create limits
+
+The work-order store lives in memory, so `POST /api/work-orders` is bounded:
+
+- **Store cap.** The store holds at most `facilities.limits.max-work-orders`
+  work orders (default `5000`, counting closed ones). A create above the cap
+  is rejected with `507 Insufficient Storage` (title `Work order store full`),
+  and `/actuator/health` reports `OUT_OF_SERVICE` with HTTP `503` while the
+  store is at or over its cap. Reads and updates keep working.
+- **Per-client rate limit.** Each client may create
+  `facilities.limits.creates-per-client` work orders (default `60`) per
+  `facilities.limits.create-window` (default `1m`, a fixed window). More are
+  rejected with `429 Too Many Requests` (title `Too many requests`) and a
+  `Retry-After` header in seconds. A client is its remote address, or its
+  `/64` prefix for IPv6. Behind a reverse proxy, set
+  `server.forward-headers-strategy` so the remote address is the real client
+  and not the proxy.
 
 ## Run locally
 
 Requirements: Java 21 and Maven 3.8+.
 
 ```bash
-mvn --batch-mode test          # 94 unit and API tests
+mvn --batch-mode test          # 99 unit and API tests
 mvn spring-boot:run            # http://localhost:8080
 ```
 

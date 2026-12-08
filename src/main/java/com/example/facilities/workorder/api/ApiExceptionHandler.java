@@ -2,8 +2,10 @@ package com.example.facilities.workorder.api;
 
 import com.example.facilities.workorder.InvalidTransitionException;
 import com.example.facilities.workorder.WorkOrderNotFoundException;
+import com.example.facilities.workorder.WorkOrderStoreFullException;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
@@ -24,6 +26,20 @@ class ApiExceptionHandler {
     @ExceptionHandler(InvalidTransitionException.class)
     ResponseEntity<ProblemDetail> invalidTransition(InvalidTransitionException ex) {
         return problem(HttpStatus.CONFLICT, "Invalid status change", ex.getMessage());
+    }
+
+    @ExceptionHandler(WorkOrderStoreFullException.class)
+    ResponseEntity<ProblemDetail> storeFull(WorkOrderStoreFullException ex) {
+        return problem(HttpStatus.INSUFFICIENT_STORAGE, "Work order store full", ex.getMessage());
+    }
+
+    @ExceptionHandler(CreateRateLimitExceededException.class)
+    ResponseEntity<ProblemDetail> rateLimited(CreateRateLimitExceededException ex) {
+        ResponseEntity<ProblemDetail> response =
+                problem(HttpStatus.TOO_MANY_REQUESTS, "Too many requests", ex.getMessage());
+        return ResponseEntity.status(response.getStatusCode())
+                .header(HttpHeaders.RETRY_AFTER, String.valueOf(ex.retryAfterSeconds()))
+                .body(response.getBody());
     }
 
     @ExceptionHandler(MethodArgumentNotValidException.class)

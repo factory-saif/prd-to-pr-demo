@@ -8,6 +8,7 @@ import java.util.Comparator;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 @Service
@@ -22,10 +23,17 @@ public class WorkOrderService {
 
     private final WorkOrderRepository repository;
     private final Clock clock;
+    private final int maxWorkOrders;
 
-    public WorkOrderService(WorkOrderRepository repository, Clock clock) {
+    @Autowired
+    public WorkOrderService(WorkOrderRepository repository, Clock clock, WorkOrderLimits limits) {
         this.repository = repository;
         this.clock = clock;
+        this.maxWorkOrders = limits.maxWorkOrders();
+    }
+
+    WorkOrderService(WorkOrderRepository repository, Clock clock) {
+        this(repository, clock, WorkOrderLimits.DEFAULTS);
     }
 
     public WorkOrder create(CreateWorkOrderRequest request) {
@@ -33,6 +41,9 @@ public class WorkOrderService {
     }
 
     synchronized WorkOrder createAt(CreateWorkOrderRequest request, Instant createdAt) {
+        if (repository.count() >= maxWorkOrders) {
+            throw new WorkOrderStoreFullException(maxWorkOrders);
+        }
         WorkOrder order = new WorkOrder(
                 repository.nextId(),
                 request.title().trim(),
@@ -128,6 +139,14 @@ public class WorkOrderService {
         Instant now = clock.instant();
         order.addNote(author.trim(), text.trim(), now);
         return order;
+    }
+
+    public int storeSize() {
+        return repository.count();
+    }
+
+    public int maxWorkOrders() {
+        return maxWorkOrders;
     }
 
     public boolean isOverdue(WorkOrder order) {

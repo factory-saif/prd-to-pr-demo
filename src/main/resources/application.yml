@@ -14,3 +14,11 @@ management:
 facilities:
   # Loads six sample work orders on startup so the UI is never empty.
   demo-data: true
+  limits:
+    # The in-memory store holds at most this many work orders. Creates above it get 507 and
+    # /actuator/health reports OUT_OF_SERVICE (503).
+    max-work-orders: 5000
+    # Each client (remote address, or its /64 for IPv6) may create this many work orders per
+    # window. More get 429 with Retry-After.
+    creates-per-client: 60
+    create-window: 1m
