@@ -10,7 +10,6 @@ import java.time.Instant;
 import java.util.HashMap;
 import java.util.HexFormat;
 import java.util.Map;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
 /** Fixed-window limit on how many work orders one client may create. */
@@ -19,7 +18,7 @@ class CreateRateLimiter {
 
     // Bounds the limiter's own memory. Past this many clients in one window, unknown clients
     // are refused rather than tracked, so spraying source addresses cannot exhaust the heap.
-    static final int DEFAULT_MAX_TRACKED_CLIENTS = 10_000;
+    static final int MAX_TRACKED_CLIENTS = 10_000;
 
     private record Window(Instant start, int count) {
     }
@@ -29,20 +28,14 @@ class CreateRateLimiter {
     private final Clock clock;
     private final int limit;
     private final Duration length;
-    private final int maxTrackedClients;
-    // No tracked window can expire before this, so a full table is not swept again until then.
+    // No tracked window expires before this, so a full table is not swept again until then.
+    // Lowered on every insert, so a backward clock step cannot hide an expired window.
     private Instant nextSweepAt = Instant.MIN;
 
-    @Autowired
     CreateRateLimiter(Clock clock, WorkOrderLimits limits) {
-        this(clock, limits, DEFAULT_MAX_TRACKED_CLIENTS);
-    }
-
-    CreateRateLimiter(Clock clock, WorkOrderLimits limits, int maxTrackedClients) {
         this.clock = clock;
         this.limit = limits.createsPerClient();
         this.length = limits.createWindow();
-        this.maxTrackedClients = maxTrackedClients;
     }
 
     /** Counts one create for the client, or throws if it is over its limit for the current window. */
@@ -50,9 +43,9 @@ class CreateRateLimiter {
         Instant now = clock.instant();
         String client = clientKey(remoteAddress);
         Window current = windows.get(client);
-        if (current == null && windows.size() >= maxTrackedClients) {
+        if (current == null && windows.size() >= MAX_TRACKED_CLIENTS) {
             sweepExpired(now);
-            if (windows.size() >= maxTrackedClients) {
+            if (windows.size() >= MAX_TRACKED_CLIENTS) {
                 throw new CreateRateLimitExceededException(Duration.between(now, nextSweepAt));
             }
         }
@@ -60,13 +53,13 @@ class CreateRateLimiter {
                 ? new Window(now, 1)
                 : new Window(current.start(), Math.min(current.count() + 1, limit + 1));
         windows.put(client, window);
-        if (window.count() > limit) {
-            throw new CreateRateLimitExceededException(Duration.between(now, window.start().plus(length)));
+        Instant expiresAt = window.start().plus(length);
+        if (expiresAt.isBefore(nextSweepAt)) {
+            nextSweepAt = expiresAt;
         }
-    }
-
-    synchronized int trackedClients() {
-        return windows.size();
+        if (window.count() > limit) {
+            throw new CreateRateLimitExceededException(Duration.between(now, expiresAt));
+        }
     }
 
     private void sweepExpired(Instant now) {

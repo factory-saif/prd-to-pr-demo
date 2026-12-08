@@ -110,7 +110,7 @@ The work-order store lives in memory, so `POST /api/work-orders` is bounded:
 Requirements: Java 21 and Maven 3.8+.
 
 ```bash
-mvn --batch-mode test          # 108 unit and API tests
+mvn --batch-mode test          # 109 unit and API tests
 mvn spring-boot:run            # http://localhost:8080
 ```
 

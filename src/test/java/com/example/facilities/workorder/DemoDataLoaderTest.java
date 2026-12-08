@@ -22,7 +22,7 @@ class DemoDataLoaderTest {
     void sampleDataCoversActiveOverdueAndCompletedWork() {
         WorkOrderSummary summary = service.summary();
 
-        assertThat(summary.total()).isEqualTo(8);
+        assertThat(summary.total()).isEqualTo(8).isEqualTo(DemoDataLoader.SAMPLE_ORDERS);
         assertThat(summary.overdue()).isEqualTo(2);
         assertThat(summary.atRisk()).isEqualTo(1);
         assertThat(summary.byStatus())

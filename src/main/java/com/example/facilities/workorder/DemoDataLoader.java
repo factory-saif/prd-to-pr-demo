@@ -15,6 +15,7 @@ import org.springframework.stereotype.Component;
 @ConditionalOnProperty(name = "facilities.demo-data", havingValue = "true", matchIfMissing = true)
 class DemoDataLoader implements ApplicationRunner {
 
+    // Must match the seed(...) calls in run(); DemoDataLoaderTest checks it against the seeded total.
     static final int SAMPLE_ORDERS = 8;
 
     private static final Logger log = LoggerFactory.getLogger(DemoDataLoader.class);
