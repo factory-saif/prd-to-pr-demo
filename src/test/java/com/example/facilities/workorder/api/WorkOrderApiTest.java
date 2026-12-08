@@ -77,6 +77,19 @@ class WorkOrderApiTest {
     }
 
     @Test
+    void createRejectsStringsLongerThanTheJsonParserLimitBeforeBinding() throws Exception {
+        // One character over the parser limit set in application.yml.
+        String oversized = "x".repeat(20_000_001);
+        String request = """
+                {"title":"t","description":"%s","location":"l","category":"HVAC","priority":"LOW","requester":"r"}
+                """.formatted(oversized);
+
+        mvc.perform(post("/api/work-orders").contentType(MediaType.APPLICATION_JSON).content(request))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.title").value("Malformed request"));
+    }
+
+    @Test
     void unknownWorkOrderReturnsNotFound() throws Exception {
         mvc.perform(get("/api/work-orders/WO-9999"))
                 .andExpect(status().isNotFound())

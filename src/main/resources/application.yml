@@ -1,6 +1,13 @@
 spring:
   application:
     name: facilities-desk
+  jackson:
+    factory:
+      constraints:
+        read:
+          # Jackson 3 raised the default to 100,000,000. Keep Jackson 2's 20,000,000 so an oversized
+          # body is rejected by the parser instead of being fully read before validation.
+          max-string-length: 20000000
 
 server:
   port: ${PORT:8080}
