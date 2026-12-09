@@ -30,12 +30,15 @@ need `Content-Type: application/json`.
 
 | Method | Path | Notes |
 | --- | --- | --- |
-| GET | `/api/work-orders` | Filters: `status`, `priority`, `category`, `overdue`, `q` |
+| GET | `/api/work-orders` | Filters: `status`, `priority`, `category`, `overdue`, `atRisk`, `q` |
 | POST | `/api/work-orders` | `title`, `location`, `category`, `priority`, `requester`, optional `description`; 201 with `Location` |
 | GET | `/api/work-orders/{id}` | 404 problem detail when unknown |
 | POST | `/api/work-orders/{id}/assign` | `assignee`; OPEN becomes ASSIGNED |
 | POST | `/api/work-orders/{id}/status` | `status`, optional `note`; 409 when the workflow forbids it |
-| GET | `/api/work-orders/summary` | `total`, `active`, `overdue`, `urgentActive`, `byStatus` |
+| POST | `/api/work-orders/{id}/reopen` | Reopen a completed work order within 7 days (`reason`, 1–500 characters); 409 when the workflow forbids it |
+| POST | `/api/work-orders/{id}/priority` | Change an active work order's priority (`priority`, `reason`, 1–500 characters); 409 when the workflow forbids it |
+| POST | `/api/work-orders/{id}/notes` | Add a note to an active work order (`text`, 1–500 characters; `author`, 1–100 characters); 409 when the workflow forbids it |
+| GET | `/api/work-orders/summary` | `total`, `active`, `overdue`, `atRisk`, `urgentActive`, `byStatus` |
 
 Errors are RFC 9457 problem details with `title` and `detail`; validation
 errors add an `errors` map keyed by field.
@@ -45,6 +48,28 @@ IN_PROGRESS -> COMPLETED; any active status -> CANCELLED. COMPLETED and
 CANCELLED are closed.
 
 Response targets: URGENT 4h, HIGH 24h, MEDIUM 72h, LOW 7d.
+
+## Starting state
+
+A fresh start seeds eight work orders, created relative to the server's start
+time:
+
+| ID | Title | Category | Priority | Status | Assignee | At startup |
+| --- | --- | --- | --- | --- | --- | --- |
+| `WO-1001` | HVAC not cooling in the east wing | HVAC | URGENT | ASSIGNED | Jordan Lee | Overdue by 2h |
+| `WO-1002` | Flickering lights in conference room 4B | ELECTRICAL | HIGH | OPEN | none | Overdue by 6h |
+| `WO-1003` | Sink leaking in the north restroom | PLUMBING | HIGH | IN_PROGRESS | Priya Shah | Due in 22h |
+| `WO-1004` | Badge reader offline at the loading dock | SECURITY | URGENT | OPEN | none | Due in 3h |
+| `WO-1005` | Freight elevator door sticking | GENERAL | URGENT | OPEN | none | Due in 45m, at risk |
+| `WO-1006` | Deep clean after the town hall | CLEANING | MEDIUM | ASSIGNED | Sam Rivera | Due in 52h |
+| `WO-1007` | Replace stained ceiling tile in the lobby | GENERAL | LOW | COMPLETED | Alex Kim | Completed at startup |
+| `WO-1008` | Clear slow drain in the staff kitchen | PLUMBING | MEDIUM | COMPLETED | Priya Shah | Completed 10 days before startup |
+
+Overdue and at risk are computed against the clock, so the starting counts in
+A1 and A8 hold only for the first 45 minutes after startup. At 45 minutes
+`WO-1005` passes its due time and moves from at risk to overdue (`overdue` 3,
+`atRisk` 0); at 2 hours `WO-1004` becomes at risk. Restart the app before
+asserting starting counts on a longer run.
 
 ## Persona
 
@@ -60,10 +85,11 @@ Select only the flows relevant to the diff.
 
 `GET /api/work-orders/summary` on a fresh start.
 
-Success: HTTP 200 with `total` 6, `active` 5, `overdue` 2, `urgentActive` 2,
-and `byStatus` OPEN 2, ASSIGNED 2, IN_PROGRESS 1, COMPLETED 1, ON_HOLD 0,
-CANCELLED 0. `GET
-/api/work-orders` returns six items with active ones first.
+Success: HTTP 200 with `total` 8, `active` 6, `overdue` 2, `atRisk` 1,
+`urgentActive` 3, and `byStatus` OPEN 3, ASSIGNED 2, IN_PROGRESS 1, ON_HOLD 0,
+COMPLETED 2, CANCELLED 0. `GET /api/work-orders` returns eight items, active
+ones first by due time, then the two completed ones: `WO-1002`, `WO-1001`,
+`WO-1005`, `WO-1004`, `WO-1003`, `WO-1006`, `WO-1008`, `WO-1007`.
 
 ### A2. Create and due date
 
@@ -116,11 +142,12 @@ move, and the work order is unchanged on a follow-up GET.
 ### A8. Filters and search
 
 Query `status=ASSIGNED`, `priority=URGENT`, `category=PLUMBING`,
-`overdue=true`, and `q=priya` on a fresh start.
+`overdue=true`, `atRisk=true`, and `q=priya` on a fresh start.
 
-Success: ASSIGNED returns `WO-1001` and `WO-1005`; URGENT returns `WO-1001` and
-`WO-1004`; PLUMBING returns `WO-1003`; overdue returns `WO-1001` and
-`WO-1002`; `q=priya` returns `WO-1003`.
+Success: each query returns these IDs in this order. ASSIGNED: `WO-1001`,
+`WO-1006`. URGENT: `WO-1001`, `WO-1005`, `WO-1004`. PLUMBING: `WO-1003`,
+`WO-1008`. Overdue: `WO-1002`, `WO-1001`. At risk: `WO-1005`. `q=priya`:
+`WO-1003`, `WO-1008` (Priya Shah is the assignee on both).
 
 ## Evidence
 
@@ -139,6 +166,7 @@ evidence block.
 1. **Port 8080 is already in use.** Stop the stale `facilities-desk.jar`
    process and restart the branch build.
 2. **Counts differ from the starting state.** Earlier flows created or changed
-   work orders. Restart the app or account for your own changes.
+   work orders, or the app has been up for more than 45 minutes (see Starting
+   state). Restart the app or account for your own changes.
 3. **Missing JSON content type.** POSTs without `Content-Type:
    application/json` return HTTP 415; set the header.
