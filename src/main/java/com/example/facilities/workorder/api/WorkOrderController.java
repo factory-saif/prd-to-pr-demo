@@ -7,6 +7,7 @@ import com.example.facilities.workorder.WorkOrder;
 import com.example.facilities.workorder.WorkOrderFilter;
 import com.example.facilities.workorder.WorkOrderService;
 import com.example.facilities.workorder.WorkOrderSummary;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import java.net.URI;
 import java.util.List;
@@ -25,9 +26,11 @@ import org.springframework.web.util.UriComponentsBuilder;
 public class WorkOrderController {
 
     private final WorkOrderService service;
+    private final CreateRateLimiter createRateLimiter;
 
-    public WorkOrderController(WorkOrderService service) {
+    public WorkOrderController(WorkOrderService service, CreateRateLimiter createRateLimiter) {
         this.service = service;
+        this.createRateLimiter = createRateLimiter;
     }
 
     @GetMapping
@@ -44,7 +47,9 @@ public class WorkOrderController {
 
     @PostMapping
     public ResponseEntity<WorkOrderResponse> create(@Valid @RequestBody CreateWorkOrderRequest request,
-                                                    UriComponentsBuilder uriBuilder) {
+                                                    UriComponentsBuilder uriBuilder,
+                                                    HttpServletRequest httpRequest) {
+        createRateLimiter.acquire(httpRequest.getRemoteAddr());
         WorkOrder created = service.create(request);
         URI location = uriBuilder.path("/api/work-orders/{id}").buildAndExpand(created.id()).toUri();
         return ResponseEntity.created(location).body(toResponse(created));

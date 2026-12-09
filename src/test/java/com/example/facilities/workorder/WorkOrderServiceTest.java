@@ -19,6 +19,7 @@ import org.junit.jupiter.params.provider.CsvSource;
 class WorkOrderServiceTest {
 
     private static final Instant START = Instant.parse("2026-03-02T09:00:00Z");
+    private static final WorkOrderLimits LIMITS = new WorkOrderLimits(5000, 60, Duration.ofMinutes(1));
 
     private MutableClock clock;
     private WorkOrderService service;
@@ -26,7 +27,7 @@ class WorkOrderServiceTest {
     @BeforeEach
     void setUp() {
         clock = new MutableClock(START);
-        service = new WorkOrderService(new WorkOrderRepository(), clock);
+        service = new WorkOrderService(new WorkOrderRepository(), clock, LIMITS);
     }
 
     @ParameterizedTest
@@ -140,7 +141,7 @@ class WorkOrderServiceTest {
                 return START;
             }
         };
-        probed[0] = new WorkOrderService(new WorkOrderRepository(), probe);
+        probed[0] = new WorkOrderService(new WorkOrderRepository(), probe, LIMITS);
         WorkOrder order = probed[0].create(request("Replace filter", Priority.MEDIUM, Category.HVAC));
         lockHeldAtClockRead.clear();
 
