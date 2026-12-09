@@ -66,6 +66,15 @@ reject notes with `409`; a reopened order takes notes again. Work-order
 responses include `noteCount`, the number of notes on the order, counted
 separately from other activity entries.
 
+The CSV export returns exactly the work orders the list returns for the same
+filters, in the same order, with a header row even when nothing matches. Cells
+use the API's enum codes (for example `IN_PROGRESS`) and ISO 8601 UTC
+timestamps, an unassigned order has an empty `Assignee` cell, and `Overdue`
+is `true` or `false`. Any value that starts with `=`, `+`, `-`, `@`, tab,
+or carriage return is written with a leading `'` so a spreadsheet shows it as
+text instead of running it as a formula. An invalid filter value returns the
+same JSON problem details as the list.
+
 ## API
 
 | Method | Path | Purpose |
@@ -78,6 +87,7 @@ separately from other activity entries.
 | `POST` | `/api/work-orders/{id}/reopen` | Reopen a completed work order within 7 days (`reason`, 1–500 characters) |
 | `POST` | `/api/work-orders/{id}/priority` | Change an active work order's priority (`priority`, `reason`, 1–500 characters) |
 | `POST` | `/api/work-orders/{id}/notes` | Add a note to an active work order (`text`, 1–500 characters; `author`, 1–100 characters) |
+| `GET` | `/api/work-orders/export.csv` | Download the filtered list as `work-orders-<UTC date>.csv`: same filters, orders, and `400` errors as the list; columns `ID`, `Title`, `Location`, `Category`, `Priority`, `Status`, `Assignee`, `Requester`, `Created at`, `Due at`, `Overdue`; RFC 4180 escaping, CRLF, UTF-8; values starting with `=`, `+`, `-`, `@`, tab, or CR get a leading `'` |
 | `GET` | `/api/work-orders/summary` | Active, overdue, at-risk, urgent, and per-status counts |
 | `GET` | `/actuator/health` | Health check |
 
@@ -90,7 +100,7 @@ reopen, priority change, or note the workflow does not allow.
 Requirements: Java 21 and Maven 3.8+.
 
 ```bash
-mvn --batch-mode test          # 94 unit and API tests
+mvn --batch-mode test          # 114 unit and API tests
 mvn spring-boot:run            # http://localhost:8080
 ```
 

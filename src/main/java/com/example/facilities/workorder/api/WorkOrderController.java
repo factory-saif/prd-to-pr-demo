@@ -9,7 +9,13 @@ import com.example.facilities.workorder.WorkOrderService;
 import com.example.facilities.workorder.WorkOrderSummary;
 import jakarta.validation.Valid;
 import java.net.URI;
+import java.time.Clock;
+import java.time.LocalDate;
+import java.time.ZoneOffset;
 import java.util.List;
+import org.springframework.http.ContentDisposition;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -24,10 +30,14 @@ import org.springframework.web.util.UriComponentsBuilder;
 @RequestMapping("/api/work-orders")
 public class WorkOrderController {
 
-    private final WorkOrderService service;
+    private static final MediaType TEXT_CSV_UTF8 = MediaType.parseMediaType("text/csv;charset=UTF-8");
 
-    public WorkOrderController(WorkOrderService service) {
+    private final WorkOrderService service;
+    private final Clock clock;
+
+    public WorkOrderController(WorkOrderService service, Clock clock) {
         this.service = service;
+        this.clock = clock;
     }
 
     @GetMapping
@@ -40,6 +50,25 @@ public class WorkOrderController {
             @RequestParam(name = "q", required = false) String query) {
         WorkOrderFilter filter = new WorkOrderFilter(status, priority, category, overdue, atRisk, query);
         return service.list(filter).stream().map(this::toResponse).toList();
+    }
+
+    // No `produces` on purpose: a 400 from a bad filter must still negotiate to JSON problem details.
+    @GetMapping("/export.csv")
+    public ResponseEntity<String> exportCsv(
+            @RequestParam(required = false) Status status,
+            @RequestParam(required = false) Priority priority,
+            @RequestParam(required = false) Category category,
+            @RequestParam(required = false) Boolean overdue,
+            @RequestParam(required = false) Boolean atRisk,
+            @RequestParam(name = "q", required = false) String query) {
+        WorkOrderFilter filter = new WorkOrderFilter(status, priority, category, overdue, atRisk, query);
+        String csv = WorkOrderCsv.write(service.list(filter), service::isOverdue);
+        String filename = "work-orders-" + LocalDate.now(clock.withZone(ZoneOffset.UTC)) + ".csv";
+        String disposition = ContentDisposition.attachment().filename(filename).build().toString();
+        return ResponseEntity.ok()
+                .contentType(TEXT_CSV_UTF8)
+                .header(HttpHeaders.CONTENT_DISPOSITION, disposition)
+                .body(csv);
     }
 
     @PostMapping
