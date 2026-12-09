@@ -7,10 +7,10 @@ import java.util.List;
 public class WorkOrder {
 
     private final String id;
-    private final String title;
-    private final String description;
-    private final String location;
-    private final Category category;
+    private String title;
+    private String description;
+    private String location;
+    private Category category;
     private Priority priority;
     private final String requester;
     private final Instant createdAt;
@@ -88,6 +88,15 @@ public class WorkOrder {
     void addNote(String author, String text, Instant at) {
         noteCount++;
         touch(at, "Note from " + author + ": " + text);
+    }
+
+    void updateDetails(String newTitle, String newLocation, String newDescription, Category newCategory,
+                       Instant at, List<String> changed) {
+        title = newTitle;
+        location = newLocation;
+        description = newDescription;
+        category = newCategory;
+        touch(at, "Details updated: " + String.join(", ", changed));
     }
 
     public boolean isOverdueAt(Instant now) {

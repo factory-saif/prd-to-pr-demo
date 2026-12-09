@@ -4,16 +4,25 @@ import com.example.facilities.workorder.api.CreateWorkOrderRequest;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
+import java.util.regex.Pattern;
 import org.springframework.stereotype.Service;
 
 @Service
 public class WorkOrderService {
 
     static final Duration REOPEN_WINDOW = Duration.ofDays(7);
+
+    // Needs a character that neither String.trim() (<= U+0020) nor Character.isWhitespace removes.
+    // Request validation uses it directly, so it must stay a compile-time constant.
+    public static final String VISIBLE_TEXT = "(?s).*[^\\p{javaWhitespace}\\x00-\\x20].*";
+
+    private static final Pattern VISIBLE_TEXT_PATTERN = Pattern.compile(VISIBLE_TEXT);
 
     private static final Comparator<WorkOrder> DISPLAY_ORDER = Comparator
             .comparing((WorkOrder order) -> order.status().isClosed())
@@ -130,6 +139,37 @@ public class WorkOrderService {
         return order;
     }
 
+    public synchronized WorkOrder updateDetails(String id, String title, String location, String description,
+                                                Category category) {
+        WorkOrder order = get(id);
+        if (order.status().isClosed()) {
+            throw new InvalidTransitionException("Cannot edit " + id + ": it is "
+                    + order.status().displayName().toLowerCase());
+        }
+        String newTitle = title == null ? order.title() : title.trim();
+        String newLocation = location == null ? order.location() : location.trim();
+        String newDescription = description == null ? order.description() : trimToNull(description);
+        Category newCategory = category == null ? order.category() : category;
+        List<String> changed = new ArrayList<>();
+        if (!newTitle.equals(order.title())) {
+            changed.add("title");
+        }
+        if (!newLocation.equals(order.location())) {
+            changed.add("location");
+        }
+        if (!Objects.equals(newDescription, order.description())) {
+            changed.add("description");
+        }
+        if (newCategory != order.category()) {
+            changed.add("category");
+        }
+        if (changed.isEmpty()) {
+            throw new InvalidTransitionException("Cannot edit " + id + ": no details changed");
+        }
+        order.updateDetails(newTitle, newLocation, newDescription, newCategory, clock.instant(), changed);
+        return order;
+    }
+
     public boolean isOverdue(WorkOrder order) {
         return order.isOverdueAt(clock.instant());
     }
@@ -155,10 +195,13 @@ public class WorkOrderService {
         return new WorkOrderSummary(all.size(), active, overdue, atRisk, urgentActive, byStatus);
     }
 
+    // isBlank() alone misses values such as U+0000 that are not Java whitespace but that
+    // String.trim() removes, which would store an empty string instead of null.
     private static String trimToNull(String value) {
-        if (value == null || value.isBlank()) {
+        if (value == null) {
             return null;
         }
-        return value.trim();
+        String trimmed = value.trim();
+        return VISIBLE_TEXT_PATTERN.matcher(trimmed).matches() ? trimmed : null;
     }
 }

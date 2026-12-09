@@ -86,6 +86,12 @@ public class WorkOrderController {
         return toResponse(service.addNote(id, request.text(), request.author()));
     }
 
+    @PostMapping("/{id}/details")
+    public WorkOrderResponse updateDetails(@PathVariable String id, @Valid @RequestBody EditDetailsRequest request) {
+        return toResponse(service.updateDetails(id, request.title(), request.location(), request.description(),
+                request.category()));
+    }
+
     private WorkOrderResponse toResponse(WorkOrder order) {
         return WorkOrderResponse.from(order, service.isOverdue(order), service.isAtRisk(order));
     }
