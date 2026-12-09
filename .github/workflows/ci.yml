@@ -33,3 +33,39 @@ jobs:
 
       - name: Build the container image
         run: docker build --tag facilities-desk:${{ github.sha }} .
+
+  dependency-scan:
+    name: Dependency vulnerability scan
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      CYCLONEDX_MAVEN_PLUGIN: org.cyclonedx:cyclonedx-maven-plugin:2.9.3
+      OSV_SCANNER_VERSION: v2.7.1
+      OSV_SCANNER_SHA256: fb7dab19a8bd9bbe5c3189f09d4b7ee1820c9553a23bac202648a56efd2f6ee8
+    steps:
+      - name: Check out code
+        uses: actions/checkout@v4
+
+      - name: Set up Java 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+
+      # Test-scope artifacts never ship in the jar, so only compile and runtime scope are scanned.
+      - name: List compile and runtime dependencies (CycloneDX SBOM)
+        run: >-
+          mvn --batch-mode --quiet "$CYCLONEDX_MAVEN_PLUGIN:makeBom"
+          -DincludeTestScope=false -DoutputFormat=json -DoutputName=bom
+
+      - name: Install OSV-Scanner
+        run: |
+          curl -fsSL -o "$RUNNER_TEMP/osv-scanner" \
+            "https://github.com/google/osv-scanner/releases/download/$OSV_SCANNER_VERSION/osv-scanner_linux_amd64"
+          echo "$OSV_SCANNER_SHA256  $RUNNER_TEMP/osv-scanner" | sha256sum --check --strict
+          chmod +x "$RUNNER_TEMP/osv-scanner"
+
+      # Fails on any known advisory not allowlisted (with a reason) in osv-scanner.toml.
+      - name: Scan for known-vulnerable dependencies
+        run: '"$RUNNER_TEMP/osv-scanner" scan source --config=osv-scanner.toml --lockfile=target/bom.json'

@@ -1,0 +1,10 @@
+# Allowlist for the CI dependency scan (osv-scanner, compile and runtime scope only).
+# Add an advisory here only after confirming the vulnerable code path is unreachable in this app,
+# with a one-line reason and an expiry so it is reviewed again, for example:
+#
+# [[IgnoredVulns]]
+# id = "GHSA-xxxx-xxxx-xxxx"
+# ignoreUntil = 2027-03-31
+# reason = "Requires a Tomcat realm/authenticator; none is configured"
+#
+# No advisory is allowlisted: the resolved compile/runtime set has no known vulnerabilities.

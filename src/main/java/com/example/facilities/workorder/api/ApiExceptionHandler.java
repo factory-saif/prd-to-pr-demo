@@ -2,6 +2,8 @@ package com.example.facilities.workorder.api;
 
 import com.example.facilities.workorder.InvalidTransitionException;
 import com.example.facilities.workorder.WorkOrderNotFoundException;
+import jakarta.servlet.http.HttpServletRequest;
+import java.net.URI;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import org.springframework.http.HttpStatus;
@@ -16,42 +18,48 @@ import org.springframework.web.method.annotation.MethodArgumentTypeMismatchExcep
 @RestControllerAdvice
 class ApiExceptionHandler {
 
+    private static final URI ABOUT_BLANK = URI.create("about:blank");
+
     @ExceptionHandler(WorkOrderNotFoundException.class)
-    ResponseEntity<ProblemDetail> notFound(WorkOrderNotFoundException ex) {
-        return problem(HttpStatus.NOT_FOUND, "Work order not found", ex.getMessage());
+    ResponseEntity<ProblemDetail> notFound(WorkOrderNotFoundException ex, HttpServletRequest request) {
+        return problem(request, HttpStatus.NOT_FOUND, "Work order not found", ex.getMessage());
     }
 
     @ExceptionHandler(InvalidTransitionException.class)
-    ResponseEntity<ProblemDetail> invalidTransition(InvalidTransitionException ex) {
-        return problem(HttpStatus.CONFLICT, "Invalid status change", ex.getMessage());
+    ResponseEntity<ProblemDetail> invalidTransition(InvalidTransitionException ex, HttpServletRequest request) {
+        return problem(request, HttpStatus.CONFLICT, "Invalid status change", ex.getMessage());
     }
 
     @ExceptionHandler(MethodArgumentNotValidException.class)
-    ResponseEntity<ProblemDetail> validation(MethodArgumentNotValidException ex) {
+    ResponseEntity<ProblemDetail> validation(MethodArgumentNotValidException ex, HttpServletRequest request) {
         Map<String, String> errors = new LinkedHashMap<>();
         ex.getBindingResult().getFieldErrors()
                 .forEach(error -> errors.putIfAbsent(error.getField(), error.getDefaultMessage()));
         ResponseEntity<ProblemDetail> response =
-                problem(HttpStatus.BAD_REQUEST, "Validation failed", "One or more fields are invalid");
+                problem(request, HttpStatus.BAD_REQUEST, "Validation failed", "One or more fields are invalid");
         response.getBody().setProperty("errors", errors);
         return response;
     }
 
     @ExceptionHandler(HttpMessageNotReadableException.class)
-    ResponseEntity<ProblemDetail> unreadable(HttpMessageNotReadableException ex) {
-        return problem(HttpStatus.BAD_REQUEST, "Malformed request",
+    ResponseEntity<ProblemDetail> unreadable(HttpMessageNotReadableException ex, HttpServletRequest request) {
+        return problem(request, HttpStatus.BAD_REQUEST, "Malformed request",
                 "The request body is missing or contains an unsupported value");
     }
 
     @ExceptionHandler(MethodArgumentTypeMismatchException.class)
-    ResponseEntity<ProblemDetail> typeMismatch(MethodArgumentTypeMismatchException ex) {
-        return problem(HttpStatus.BAD_REQUEST, "Malformed request",
+    ResponseEntity<ProblemDetail> typeMismatch(MethodArgumentTypeMismatchException ex, HttpServletRequest request) {
+        return problem(request, HttpStatus.BAD_REQUEST, "Malformed request",
                 "Unsupported value for parameter '" + ex.getName() + "'");
     }
 
-    private static ResponseEntity<ProblemDetail> problem(HttpStatus status, String title, String detail) {
+    // Spring Framework 7 no longer fills in type and instance, so set them to keep the response shape stable.
+    private static ResponseEntity<ProblemDetail> problem(
+            HttpServletRequest request, HttpStatus status, String title, String detail) {
         ProblemDetail body = ProblemDetail.forStatusAndDetail(status, detail);
+        body.setType(ABOUT_BLANK);
         body.setTitle(title);
+        body.setInstance(URI.create(request.getRequestURI()));
         return ResponseEntity.status(status).body(body);
     }
 }

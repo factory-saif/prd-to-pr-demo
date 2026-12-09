@@ -1,15 +1,14 @@
 package com.example.facilities.workorder.api;
 
 import com.example.facilities.workorder.Priority;
-import com.fasterxml.jackson.core.JsonParser;
-import com.fasterxml.jackson.core.JsonToken;
-import com.fasterxml.jackson.databind.DeserializationContext;
-import com.fasterxml.jackson.databind.annotation.JsonDeserialize;
-import com.fasterxml.jackson.databind.deser.std.StdDeserializer;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
-import java.io.IOException;
+import tools.jackson.core.JsonParser;
+import tools.jackson.core.JsonToken;
+import tools.jackson.databind.DeserializationContext;
+import tools.jackson.databind.annotation.JsonDeserialize;
+import tools.jackson.databind.deser.std.StdDeserializer;
 
 public record PriorityChangeRequest(
         @NotNull @JsonDeserialize(using = PriorityChangeRequest.NamedPriorityDeserializer.class) Priority priority,
@@ -24,11 +23,11 @@ public record PriorityChangeRequest(
         }
 
         @Override
-        public Priority deserialize(JsonParser parser, DeserializationContext context) throws IOException {
+        public Priority deserialize(JsonParser parser, DeserializationContext context) {
             if (!parser.hasToken(JsonToken.VALUE_STRING)) {
                 return (Priority) context.handleUnexpectedToken(Priority.class, parser);
             }
-            String name = parser.getText();
+            String name = parser.getString();
             for (Priority priority : Priority.values()) {
                 if (priority.name().equals(name)) {
                     return priority;
